@@ -1,6 +1,5 @@
 // public/client.js
 // Client-side logic for KamiloGuessr
-// Note: this file is based on your uploaded client.js (used as base). :contentReference[oaicite:1]{index=1}
 
 const socket = io();
 
