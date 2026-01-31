@@ -1,0 +1,245 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>KamiloGuessr</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="game-header">
+      <h1>📅 KamiloGuessr</h1>
+      <p class="subtitle">Guess when these messages were sent!</p>
+    </header>
+
+    <div id="controls" class="controls-section">
+      <div class="card">
+        <button id="createRoomBtn" class="btn btn-primary btn-large">🎮 Create New Game</button>
+        
+        <div class="divider">
+          <span>OR</span>
+        </div>
+        
+        <div class="join-form">
+          <h3>Join Existing Game</h3>
+          <input id="joinRoomInput" class="input" placeholder="Enter room code"/>
+          <input id="yourName" class="input" placeholder="Your name"/>
+          <button id="joinBtn" class="btn btn-secondary">Join Game</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="roomArea" class="hidden">
+      <div class="room-header card">
+        <div class="room-info">
+          <span class="label">Room Code:</span>
+          <span id="roomId" class="room-code"></span>
+        </div>
+        <div class="player-info">
+          <span class="player-icon">👥</span>
+          <span id="playerCount">0</span>
+          <span class="label">players</span>
+        </div>
+      </div>
+
+      <div id="hostArea" class="host-section hidden">
+        <div class="card">
+          <h3>🎛️ Host Controls</h3>
+          
+          <div class="upload-area">
+            <label class="file-label">
+              <input type="file" id="fileInput" accept="application/json" class="file-input" multiple />
+              <span class="file-label-text">
+                <span class="file-icon">📁</span>
+                <span id="fileName">Choose Discord export JSON file(s)</span>
+              </span>
+            </label>
+            <div class="upload-options">
+              <label class="checkbox-label">
+                <input type="checkbox" id="appendMode" />
+                <span>Append to existing messages</span>
+              </label>
+            </div>
+            <button id="uploadBtn" class="btn btn-secondary">Upload Messages</button>
+            <div id="uploadStatus" class="status-message"></div>
+            <div id="messageCount" class="message-count hidden">
+              <span class="count-icon">💬</span>
+              <span id="totalMessages">0</span> total messages loaded
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="setting-item">
+              <label>Game Mode</label>
+              <select id="gameMode" class="input">
+                <option value="classic">Classic</option>
+                <option value="battle">Battle Mode ⚔️</option>
+              </select>
+              <span class="help-text">Select game mode</span>
+            </div>
+            <div class="setting-item">
+              <label>Snippet Length</label>
+              <input id="snippetLen" type="number" class="input" value="3" min="1" max="10"/>
+              <span class="help-text">Number of messages shown</span>
+            </div>
+            <div class="setting-item" id="firstToSetting">
+              <label>First to X Points</label>
+              <input id="firstTo" type="number" class="input" value="3" min="1" max="20"/>
+              <span class="help-text">First player to reach X wins</span>
+            </div>
+          </div>
+
+          <div id="battleSettings" class="battle-settings hidden">
+            <h4>⚔️ Battle Mode Settings</h4>
+            <div class="settings-grid">
+              <div class="setting-item">
+                <label>Starting HP</label>
+                <input id="battleHP" type="number" class="input" value="1000" min="1" step="0.1"/>
+                <span class="help-text">Initial health points</span>
+              </div>
+              <div class="setting-item">
+                <label>Category Heal</label>
+                <input id="categoryHeal" type="number" class="input" value="30" min="0" step="0.1"/>
+                <span class="help-text">HP restored for correct channel</span>
+              </div>
+              <div class="setting-item">
+                <label>Trap Zero Distance (days)</label>
+                <input id="trapZero" type="number" class="input" value="450" min="1"/>
+                <span class="help-text">Days away = 0 accuracy</span>
+              </div>
+              <div class="setting-item">
+                <label>Minimum Last Damage</label>
+                <input id="minDamageLast" type="number" class="input" value="50" min="0" step="0.1"/>
+                <span class="help-text">Min damage to last place</span>
+              </div>
+              <div class="setting-item">
+                <label>Trap Peak</label>
+                <input id="trapPeak" type="number" class="input" value="300" min="0" step="0.1"/>
+                <span class="help-text">Max accuracy points</span>
+              </div>
+              <div class="setting-item">
+                <label>Multiplier Increment</label>
+                <input id="multIncrement" type="number" class="input" value="0.5" min="0" step="0.01"/>
+                <span class="help-text">Added to winner's multiplier</span>
+              </div>
+            </div>
+          </div>
+          
+          <button id="applySettings" class="btn btn-secondary">Apply Settings</button>
+        </div>
+
+        <div class="card">
+          <button id="startGame" class="btn btn-primary btn-large" disabled>🚀 Start Game</button>
+        </div>
+      </div>
+
+      <div id="lobbyArea" class="lobby-section">
+        <div class="card">
+          <h3>⏳ Waiting for host to start the game...</h3>
+          <div class="lobby-status" id="lobbyStatus">
+            <p>The host is setting up the game.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="gameArea" class="hidden">
+        <div class="round-header card">
+          <div class="round-info">
+            <h2>Round <span id="roundNum">1</span></h2>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem;" id="gameModeTxt">First to <span id="firstToDisplay">3</span> points wins!</p>
+          </div>
+          <div class="score-display" id="scoreDisplay"></div>
+        </div>
+
+        <div id="healthBars" class="card hidden">
+          <h3>⚔️ Battle Status</h3>
+          <div id="healthBarsContainer"></div>
+        </div>
+
+        <div class="card">
+          <h3>📜 Message Snippet</h3>
+          <div class="context-controls">
+            <button id="scrollUpBtn" class="btn btn-secondary" style="width: 100%; margin-bottom: 0.5rem;">
+              ⬆️ Show 10 Earlier Messages
+            </button>
+          </div>
+          <div class="discord-messages" id="snippetText"></div>
+          <div class="context-controls">
+            <button id="scrollDownBtn" class="btn btn-secondary" style="width: 100%; margin-top: 0.5rem;">
+              ⬇️ Show 10 Later Messages
+            </button>
+          </div>
+        </div>
+
+        <div class="card" id="guessCard">
+          <h3>🎯 Make Your Guess</h3>
+          <div id="channelSelector" class="channel-selector hidden">
+            <label>Channel</label>
+            <select id="channelInput" class="input">
+              <option value="">Select channel...</option>
+            </select>
+          </div>
+          <div class="date-picker-container">
+            <div class="date-inputs">
+              <div class="date-input-group">
+                <label>Year</label>
+                <input id="yearInput" type="number" class="input date-input" placeholder="YYYY" min="2015" max="2026" step="1"/>
+              </div>
+              <div class="date-input-group">
+                <label>Month</label>
+                <select id="monthInput" class="input date-input">
+                  <option value="">--</option>
+                  <option value="1">January</option>
+                  <option value="2">February</option>
+                  <option value="3">March</option>
+                  <option value="4">April</option>
+                  <option value="5">May</option>
+                  <option value="6">June</option>
+                  <option value="7">July</option>
+                  <option value="8">August</option>
+                  <option value="9">September</option>
+                  <option value="10">October</option>
+                  <option value="11">November</option>
+                  <option value="12">December</option>
+                </select>
+              </div>
+              <div class="date-input-group">
+                <label>Day</label>
+                <input id="dayInput" type="number" class="input date-input" placeholder="DD" min="1" max="31" step="1"/>
+              </div>
+              <div class="date-input-group">
+                <label>Hour (24h)</label>
+                <input id="hourInput" type="number" class="input date-input" placeholder="HH" min="0" max="23" step="1"/>
+              </div>
+              <div class="date-input-group">
+                <label>Minute</label>
+                <input id="minuteInput" type="number" class="input date-input" placeholder="MM" min="0" max="59" step="1"/>
+              </div>
+            </div>
+            <button id="submitGuess" class="btn btn-primary btn-large">Submit Guess</button>
+            <div id="status" class="status-message"></div>
+          </div>
+        </div>
+
+        <div id="resultsArea" class="hidden">
+          <div class="card results-card">
+            <div id="results"></div>
+            <button id="continueBtn" class="btn btn-primary btn-large hidden" style="margin-top: 2rem;">Continue to Next Round</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="endArea" class="hidden">
+        <div class="card victory-card">
+          <div id="victoryContent"></div>
+          <button id="newGameBtn" class="btn btn-primary btn-large hidden" style="margin-top: 2rem;">🎮 Start New Game</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>
